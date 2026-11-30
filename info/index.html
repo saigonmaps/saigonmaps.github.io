@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Saigon Maps | Info</title>
+    <link rel="stylesheet" href="/info/info.css" />
+  </head>
+  <body>
+    <div class="container">
+      <a href="/">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 16 16"
+          fill="none"
+          style="margin-right: 2px; margin-bottom: 0.5px"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M10 12L6 8L10 4"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Home
+      </a>
+      <h1 style="margin-bottom: 8px">Maps</h1>
+      <p style="margin: 0 0 24px 0; color: #888; font-size: 15px">
+        from virtual-saigon.net
+      </p>
+
+      <ul id="maps-list" class="maps-list"></ul>
+
+      <div class="load-more-wrap">
+        <button id="load-more-btn" type="button" style="display: none">
+          Load more
+        </button>
+      </div>
+    </div>
+
+    <script>
+      const BATCH_SIZE = 25;
+      const listEl = document.getElementById("maps-list");
+      const loadMoreBtn = document.getElementById("load-more-btn");
+
+      let allMaps = [];
+      let renderedCount = 0;
+
+      function renderNextBatch() {
+        const end = Math.min(renderedCount + BATCH_SIZE, allMaps.length);
+        const fragment = document.createDocumentFragment();
+        const isFirstBatch = (renderedCount === 0);
+
+        for (let i = renderedCount; i < end; i++) {
+          const { year, link, title, thumb, img: imgName, has_thumb } = allMaps[i];
+          if (!year || !title) continue;
+
+          const li = document.createElement("li");
+          li.className = "map-row";
+
+          // Left column: Thumbnail container (Clickable link to document detail)
+          const thumbLink = document.createElement("a");
+          thumbLink.className = "map-thumb-wrap";
+          if (link) {
+            thumbLink.href = link;
+            thumbLink.target = "_blank";
+            thumbLink.rel = "noopener";
+          }
+
+          const img = document.createElement("img");
+          img.className = "map-thumb";
+          img.alt = title;
+
+          // GPU-assisted async image decode
+          img.decoding = "async";
+          if (isFirstBatch) {
+            // First batch loads with high priority immediately under 1-2s
+            img.loading = "eager";
+            img.fetchPriority = "high";
+          } else {
+            img.loading = "lazy";
+          }
+
+          // Ultra-fast local lightweight thumbnail if present, else direct archive URL
+          const localThumb = (has_thumb && imgName) ? `/info/thumbs/${imgName}` : null;
+
+          if (localThumb) {
+            img.src = localThumb;
+            img.onerror = () => {
+              if (thumb && img.src !== thumb && !img.dataset.remoteTried) {
+                img.dataset.remoteTried = "true";
+                img.src = thumb;
+              }
+            };
+          } else if (thumb) {
+            img.src = thumb;
+          }
+
+          thumbLink.appendChild(img);
+
+          // Right column: Bold Year on top, Title below
+          const metaCol = document.createElement("div");
+          metaCol.className = "map-meta";
+
+          const yearWrap = document.createElement("div");
+          yearWrap.className = "map-year-wrap";
+
+          const yearText = document.createElement("span");
+          yearText.className = "map-year-text";
+          yearText.textContent = year;
+          yearWrap.appendChild(yearText);
+
+          const titleEl = document.createElement("div");
+          titleEl.className = "map-title";
+          titleEl.textContent = title;
+
+          metaCol.appendChild(yearWrap);
+          metaCol.appendChild(titleEl);
+
+          li.appendChild(thumbLink);
+          li.appendChild(metaCol);
+          fragment.appendChild(li);
+        }
+
+        listEl.appendChild(fragment);
+        renderedCount = end;
+
+        if (renderedCount < allMaps.length) {
+          loadMoreBtn.style.display = "inline-block";
+        } else {
+          loadMoreBtn.style.display = "none";
+        }
+      }
+
+      loadMoreBtn.addEventListener("click", renderNextBatch);
+
+      fetch("./maps.json")
+        .then((res) => res.json())
+        .then((data) => {
+          allMaps = Array.isArray(data) ? data : [];
+          renderNextBatch();
+        })
+        .catch((err) => {
+          console.error("Failed to load maps.json:", err);
+        });
+    </script>
+  </body>
+</html>
