@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Saigon Maps | Saigoneer Architectural Sites</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link
+      href="https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/shared.css" />
+    <link rel="stylesheet" href="/villas/villas.css" />
+    <script src="https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+    <style>
+      .site-filter-bar {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(8px);
+        padding: 6px 8px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        max-width: calc(100vw - 70px);
+      }
+
+      .site-filter-btn {
+        border: 1px solid #d4d4d8;
+        background: #fff;
+        color: #27272a;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+      }
+
+      .site-filter-btn:hover {
+        background: #f4f4f5;
+      }
+
+      .site-filter-btn.is-active {
+        background: #18181b;
+        color: #fff;
+        border-color: #18181b;
+      }
+
+      .site-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .site-dot-mod {
+        background: #ff5722;
+      }
+
+      .site-dot-other {
+        background: #0d9488;
+      }
+
+      .site-search-input {
+        border: 1px solid #d4d4d8;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 12px;
+        width: 165px;
+        outline: none;
+        color: #18181b;
+        background: #fff;
+      }
+
+      .site-search-input:focus {
+        border-color: #ff5722;
+      }
+
+      .maplibregl-popup-content {
+        max-width: 310px !important;
+        padding: 12px 14px !important;
+      }
+
+      .site-popup-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 6px;
+      }
+
+      .site-badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: #f4f4f5;
+        color: #3f3f46;
+      }
+
+      .site-badge-modernist {
+        background: #ffede6;
+        color: #c2410c;
+      }
+
+      .site-popup-img {
+        width: 100%;
+        height: 130px;
+        object-fit: cover;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      .site-popup-meta {
+        font-size: 12px;
+        color: #52525b;
+        margin-bottom: 6px;
+        line-height: 1.4;
+      }
+
+      .site-popup-story {
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: #27272a;
+        margin-bottom: 8px;
+        max-height: 120px;
+        overflow-y: auto;
+      }
+
+      .site-popup-articles {
+        border-top: 1px solid #e4e4e7;
+        padding-top: 7px;
+        margin-top: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .site-popup-article-link {
+        font-size: 12px;
+        font-weight: 600;
+        color: #c2410c;
+        text-decoration: none;
+        line-height: 1.35;
+      }
+
+      .site-popup-article-link:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <div class="site-filter-bar" aria-label="Filter architectural sites">
+      <button type="button" class="site-filter-btn is-active" data-filter="all">
+        All <span id="count-all"></span>
+      </button>
+      <button type="button" class="site-filter-btn" data-filter="modernist">
+        <span class="site-dot site-dot-mod"></span>
+        Modernist <span id="count-mod"></span>
+      </button>
+      <button type="button" class="site-filter-btn" data-filter="other">
+        <span class="site-dot site-dot-other"></span>
+        Other Heritage <span id="count-other"></span>
+      </button>
+      <input
+        type="search"
+        id="site-search"
+        class="site-search-input"
+        placeholder="Search building, architect..."
+        aria-label="Search buildings or architects"
+      />
+    </div>
+
+    <script type="module">
+      import {
+        SATELLITE_HYBRID_STYLE as BASE_SATELLITE_HYBRID_STYLE,
+        StyleSwitcherControl,
+        addCompassControl,
+        setupMapKeyboardShortcuts,
+        ExpandableMenuControl,
+        createSiteNavPanel,
+      } from "../shared.js";
+
+      // --- 1. CONSTANTS ---
+      const MAPTILER_KEY = "MHw6EW88bsf5GT6b30MK";
+      const STREETS_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
+      const SATELLITE_HYBRID_STYLE = {
+        ...BASE_SATELLITE_HYBRID_STYLE,
+        sources: {
+          ...BASE_SATELLITE_HYBRID_STYLE.sources,
+          "maptiler-streets": {
+            type: "vector",
+            url: `https://api.maptiler.com/tiles/v3/tiles.json?key=${MAPTILER_KEY}`,
+          },
+        },
+        glyphs: `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`,
+      };
+      const DATA_URL = "saigon_sites.json";
+      const SOURCE_ID = "saigoneer-sites-source";
+      const UNCLUSTERED_LAYER_ID = "saigoneer-sites-layer";
+      const CLUSTERING_ENABLED = false;
+      const siteMenuControl = new ExpandableMenuControl(
+        createSiteNavPanel("villas")
+      );
+      let globalGeojsonData = null;
+      let activeFilter = "all";
+      let searchQuery = "";
+
+      // --- 2. CONFIG ---
+      const map = new maplibregl.Map({
+        container: "map",
+        style: STREETS_STYLE,
+        center: [106.7, 10.7769],
+        zoom: 12,
+        maxZoom: 24,
+        maxBounds: [
+          [106.3, 10.5],
+          [107.1, 11.1],
+        ],
+        attributionControl: false,
+      });
+
+      map.on("styledata", () => {
+        if (globalGeojsonData && !map.getSource(SOURCE_ID)) {
+          applyCustomStylesAndLayers(getFilteredGeojson());
+        }
+      });
+
+      // 2.1: Use 'load' for utils
+      map.on("load", () => {
+        map.addControl(siteMenuControl, "top-left");
+
+        map.addControl(
+          new maplibregl.GeolocateControl({
+            positionOptions: { enableHighAccuracy: true },
+            trackUserLocation: true,
+          }),
+          "top-left"
+        );
+
+        const styleSwitcher = new StyleSwitcherControl({
+          streets: STREETS_STYLE,
+          satellite: SATELLITE_HYBRID_STYLE,
+        });
+        map.addControl(styleSwitcher, "top-left");
+        addCompassControl(map, "top-left");
+        setupMapKeyboardShortcuts({
+          map,
+          styleSwitcher,
+          enableStyleToggle: true,
+          enablePan: true,
+          enableZoom: true,
+        });
+
+        map.addControl(
+          new maplibregl.AttributionControl({
+            customAttribution:
+              'Stories from <a href="https://saigoneer.com" target="_blank" rel="noopener">Saigoneer</a>',
+            compact: true,
+          }),
+          "bottom-left"
+        );
+
+        map.on("click", () => {
+          siteMenuControl.close();
+        });
+      });
+
+      // 2.2: Caching
+      function registerServiceWorker() {
+        if ("serviceWorker" in navigator) {
+          window.addEventListener("load", () => {
+            navigator.serviceWorker
+              .register("./sw.js", { scope: "./" })
+              .then((registration) => {
+                console.log(
+                  "ServiceWorker registration successful with scope: ",
+                  registration.scope
+                );
+              })
+              .catch((error) => {
+                console.log("ServiceWorker registration failed: ", error);
+              });
+          });
+        }
+      }
+      registerServiceWorker();
+
+      // 2.3: Use 'idle' for main workflow.
+      map.once("idle", mainWorkflow);
+
+      // --- 3. WORKFLOW ---
+      async function mainWorkflow() {
+        try {
+          globalGeojsonData = await loadAndParseData(DATA_URL);
+          updateCounts(globalGeojsonData);
+          setupFilterUI();
+          applyCustomStylesAndLayers(getFilteredGeojson());
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+
+      function updateCounts(geojson) {
+        const features = geojson?.features || [];
+        const mod = features.filter((f) => f.properties?.is_modernist).length;
+        const other = features.length - mod;
+        document.getElementById("count-all").textContent = `(${features.length})`;
+        document.getElementById("count-mod").textContent = `(${mod})`;
+        document.getElementById("count-other").textContent = `(${other})`;
+      }
+
+      function getFilteredGeojson() {
+        if (!globalGeojsonData) return { type: "FeatureCollection", features: [] };
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = globalGeojsonData.features.filter((f) => {
+          const p = f.properties || {};
+          if (activeFilter === "modernist" && !p.is_modernist) return false;
+          if (activeFilter === "other" && p.is_modernist) return false;
+          if (q) {
+            const hay = `${p.name || ""} ${p.architect || ""} ${p.address || ""} ${p.district || ""} ${p.style || ""} ${p.story || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        return { type: "FeatureCollection", features: filtered };
+      }
+
+      function setupFilterUI() {
+        document.querySelectorAll(".site-filter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document
+              .querySelectorAll(".site-filter-btn")
+              .forEach((b) => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+            activeFilter = btn.dataset.filter;
+            refreshSourceData();
+          });
+        });
+
+        const searchEl = document.getElementById("site-search");
+        searchEl.addEventListener("input", () => {
+          searchQuery = searchEl.value;
+          refreshSourceData();
+        });
+      }
+
+      function refreshSourceData() {
+        const src = map.getSource(SOURCE_ID);
+        if (src) {
+          src.setData(getFilteredGeojson());
+        }
+      }
+
+      function applyCustomStylesAndLayers(geojsonData) {
+        modifyBaseStyle(map);
+        addDataLayer(map, geojsonData);
+        addInteractivity(map);
+      }
+
+      // 3.1: Map styling
+      function modifyBaseStyle(map) {
+        const layersToRecolor = ["Grass", "Meadow", "Forest", "Wood", "Scrub"];
+        const layersToHide = [
+          "Residential",
+          "Industrial",
+          "Other border",
+          "Disputed border",
+        ];
+        const pathsToRecolor = ["Path", "Path minor"];
+
+        const applyProperty = (layerIds, type, key, value) => {
+          layerIds.forEach((id) => {
+            if (map.getLayer(id)) {
+              if (type === "paint") map.setPaintProperty(id, key, value);
+              if (type === "layout") map.setLayoutProperty(id, key, value);
+            }
+          });
+        };
+
+        applyProperty(layersToRecolor, "paint", "fill-color", "#A1E8A1");
+        applyProperty(layersToHide, "layout", "visibility", "none");
+        applyProperty(pathsToRecolor, "paint", "line-color", "#efeeef");
+
+        if (map.getLayer("Building") || map.getLayer("Building 3D")) {
+          map.setLayerZoomRange("Building", 16, 24);
+          map.setLayerZoomRange("Building 3D", 16, 24);
+        }
+      }
+
+      // 3.2: Load GeoJSON
+      async function loadAndParseData(url) {
+        return new Promise((resolve, reject) => {
+          const worker = new Worker("./webworker.js");
+          worker.onmessage = (e) => {
+            worker.terminate();
+            if (e.data.error) {
+              reject(new Error(e.data.error));
+            } else {
+              resolve(e.data.data);
+            }
+          };
+
+          worker.onerror = (e) => {
+            worker.terminate();
+            reject(
+              new Error(`Web Worker failed to start or execute: ${e.message}`)
+            );
+          };
+
+          worker.postMessage({ url });
+        });
+      }
+
+      // 3.3: Data layers
+      function addDataLayer(map, geojsonData) {
+        if (map.getLayer(UNCLUSTERED_LAYER_ID)) {
+          map.removeLayer(UNCLUSTERED_LAYER_ID);
+        }
+        if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
+
+        map.addSource(SOURCE_ID, {
+          type: "geojson",
+          data: geojsonData,
+        });
+
+        map.addLayer({
+          id: UNCLUSTERED_LAYER_ID,
+          type: "circle",
+          source: SOURCE_ID,
+          paint: {
+            "circle-color": [
+              "case",
+              ["boolean", ["get", "is_modernist"], false],
+              "#FF5722",
+              "#0D9488",
+            ],
+            "circle-radius": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              11,
+              ["case", ["boolean", ["get", "is_modernist"], false], 6, 4.5],
+              16,
+              ["case", ["boolean", ["get", "is_modernist"], false], 10, 8],
+              22,
+              22,
+            ],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#fff",
+          },
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // 3.4: Interactions
+      let interactivityBound = false;
+      function addInteractivity(map) {
+        if (interactivityBound) return;
+        interactivityBound = true;
+
+        map.on("click", UNCLUSTERED_LAYER_ID, (e) => {
+          const props = e.features[0].properties;
+          const coords = e.features[0].geometry?.coordinates;
+          if (!coords) return;
+
+          if (window.currentPopup) window.currentPopup.remove();
+
+          map.flyTo({
+            center: coords,
+            offset: [0, 140],
+            zoom: Math.max(map.getZoom(), 14),
+            duration: 750,
+            curve: 1.42,
+            essential: true,
+          });
+
+          let articles = [];
+          try {
+            articles =
+              typeof props.articles === "string"
+                ? JSON.parse(props.articles)
+                : props.articles || [];
+          } catch {
+            articles = [];
+          }
+
+          const isMod = props.is_modernist === true || props.is_modernist === "true";
+          const googleMapsUrl =
+            props.google_maps_url ||
+            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+              `${props.name || ""} ${props.address || "Ho Chi Minh City"}`
+            )}`;
+
+          const imgHTML = props.image
+            ? `<img class="site-popup-img" src="${escapeHtml(props.image)}" alt="${escapeHtml(props.name)}" loading="lazy" onerror="this.style.display='none'" />`
+            : "";
+
+          const metaParts = [];
+          if (props.address) metaParts.push(escapeHtml(props.address));
+          if (props.architect) metaParts.push(`Architect: <strong>${escapeHtml(props.architect)}</strong>`);
+
+          const articlesHTML = articles
+            .map(
+              (a) =>
+                `<a class="site-popup-article-link" href="${escapeHtml(a.url)}" target="_blank" rel="noopener">Saigoneer: ${escapeHtml(a.title)} ↗</a>`
+            )
+            .join("");
+
+          const popupHTML = `
+            <div class="villa-popup-container">
+              ${imgHTML}
+              <div class="site-popup-badges">
+                <span class="site-badge ${isMod ? "site-badge-modernist" : ""}">
+                  ${escapeHtml(isMod ? "Modernist" : props.style || "Heritage")}
+                </span>
+                ${props.year_built ? `<span class="site-badge">${escapeHtml(props.year_built)}</span>` : ""}
+              </div>
+              <div class="villa-popup-addr">${escapeHtml(props.name)}</div>
+              <div class="site-popup-meta">${metaParts.join("<br/>")}</div>
+              <div class="site-popup-story">${escapeHtml(props.story)}</div>
+              <div class="site-popup-articles">
+                ${articlesHTML}
+              </div>
+              <div class="villa-popup-link">
+                <span>${escapeHtml(props.district || "Saigon")}</span>
+                <a href="${googleMapsUrl}" target="_blank" rel="noopener">Google Maps ↗</a>
+              </div>
+            </div>
+          `;
+
+          setTimeout(() => {
+            window.currentPopup = new maplibregl.Popup({
+              closeButton: true,
+              focusAfterOpen: false,
+              anchor: "bottom",
+            })
+              .setLngLat(coords)
+              .setHTML(popupHTML)
+              .addTo(map);
+          }, 450);
+        });
+
+        map.on("mouseenter", UNCLUSTERED_LAYER_ID, () => {
+          map.getCanvas().style.cursor = "pointer";
+        });
+        map.on("mouseleave", UNCLUSTERED_LAYER_ID, () => {
+          map.getCanvas().style.cursor = "default";
+        });
+      }
+    </script>
+  </body>
+</html>
