@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Saigon Maps | Quán Nhạc Vàng — Địa Điểm Xưa</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link
+      href="https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/shared.css" />
+    <link rel="stylesheet" href="/villas/villas.css" />
+    <script src="https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.js"></script>
+    <style>
+      .nv-filter-bar {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(8px);
+        padding: 6px 8px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        max-width: calc(100vw - 70px);
+      }
+
+      .nv-filter-btn {
+        border: 1px solid #d4d4d8;
+        background: #fff;
+        color: #27272a;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 9px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: all 0.15s ease;
+      }
+
+      .nv-filter-btn:hover {
+        background: #f4f4f5;
+      }
+
+      .nv-filter-btn.is-active {
+        background: #18181b;
+        color: #fff;
+        border-color: #18181b;
+      }
+
+      .nv-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .nv-search-input {
+        border: 1px solid #d4d4d8;
+        border-radius: 6px;
+        padding: 5px 9px;
+        font-size: 12px;
+        width: 185px;
+        outline: none;
+        color: #18181b;
+        background: #fff;
+      }
+
+      .nv-search-input:focus {
+        border-color: #ff5722;
+      }
+
+      .maplibregl-popup-content {
+        max-width: 320px !important;
+        padding: 12px 14px !important;
+      }
+
+      .nv-popup-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 6px;
+      }
+
+      .nv-badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: #f4f4f5;
+        color: #3f3f46;
+      }
+
+      .nv-badge-cat {
+        background: #ffede6;
+        color: #c2410c;
+      }
+
+      .nv-popup-oldname {
+        font-size: 12px;
+        color: #71717a;
+        font-style: italic;
+        margin-bottom: 4px;
+      }
+
+      .nv-popup-meta {
+        font-size: 12px;
+        color: #52525b;
+        margin-bottom: 7px;
+        line-height: 1.4;
+      }
+
+      .nv-popup-story {
+        font-size: 12.5px;
+        line-height: 1.48;
+        color: #27272a;
+        margin-bottom: 8px;
+        max-height: 145px;
+        overflow-y: auto;
+      }
+
+      .nv-popup-actions {
+        border-top: 1px solid #e4e4e7;
+        padding-top: 8px;
+        margin-top: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .nv-popup-btn {
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        padding: 4px 9px;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        line-height: 1.3;
+        transition: background 0.15s ease;
+      }
+
+      .nv-popup-btn-reel {
+        background: #eff6ff;
+        color: #1877f2;
+      }
+
+      .nv-popup-btn-reel:hover {
+        background: #dbeafe;
+      }
+
+      .nv-popup-btn-maps {
+        background: #f4f4f5;
+        color: #18181b;
+      }
+
+      .nv-popup-btn-maps:hover {
+        background: #e4e4e7;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <div class="nv-filter-bar" aria-label="Bộ lọc địa điểm Quán Nhạc Vàng">
+      <button type="button" class="nv-filter-btn is-active" data-filter="all">
+        Tất cả <span id="count-all"></span>
+      </button>
+      <button type="button" class="nv-filter-btn" data-filter="building">
+        <span class="nv-dot" style="background:#FF5722"></span>
+        Công trình <span id="count-building"></span>
+      </button>
+      <button type="button" class="nv-filter-btn" data-filter="temple_pagoda">
+        <span class="nv-dot" style="background:#8B5CF6"></span>
+        Chùa &amp; Nhà thờ <span id="count-temple_pagoda"></span>
+      </button>
+      <button type="button" class="nv-filter-btn" data-filter="street">
+        <span class="nv-dot" style="background:#D97706"></span>
+        Đường xưa <span id="count-street"></span>
+      </button>
+      <button type="button" class="nv-filter-btn" data-filter="bridge_landmark">
+        <span class="nv-dot" style="background:#0D9488"></span>
+        Cầu &amp; Địa danh <span id="count-bridge_landmark"></span>
+      </button>
+      <button type="button" class="nv-filter-btn" data-filter="shop_food">
+        <span class="nv-dot" style="background:#E11D48"></span>
+        Quán xưa <span id="count-shop_food"></span>
+      </button>
+      <input
+        type="search"
+        id="nv-search"
+        class="nv-search-input"
+        placeholder="Tìm địa điểm, đường xưa, vùng..."
+        aria-label="Tìm địa điểm"
+      />
+    </div>
+
+    <script type="module">
+      import {
+        SATELLITE_HYBRID_STYLE as BASE_SATELLITE_HYBRID_STYLE,
+        StyleSwitcherControl,
+        addCompassControl,
+        setupMapKeyboardShortcuts,
+        ExpandableMenuControl,
+        createSiteNavPanel,
+      } from "../shared.js";
+
+      // --- 1. CONSTANTS ---
+      const MAPTILER_KEY = "MHw6EW88bsf5GT6b30MK";
+      const STREETS_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
+      const SATELLITE_HYBRID_STYLE = {
+        ...BASE_SATELLITE_HYBRID_STYLE,
+        sources: {
+          ...BASE_SATELLITE_HYBRID_STYLE.sources,
+          "maptiler-streets": {
+            type: "vector",
+            url: `https://api.maptiler.com/tiles/v3/tiles.json?key=${MAPTILER_KEY}`,
+          },
+        },
+        glyphs: `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`,
+      };
+
+      const DATA_URL = "data.json";
+      const SOURCE_ID = "nhacvang-sites-source";
+      const STREET_FILL_LAYER_ID = "nhacvang-street-fill";
+      const STREET_CASING_LAYER_ID = "nhacvang-street-casing";
+      const STREET_LINE_LAYER_ID = "nhacvang-street-line";
+      const POINT_LAYER_ID = "nhacvang-points-layer";
+
+      const CATEGORY_LABELS = {
+        building: "Công trình xưa",
+        temple_pagoda: "Chùa · Đình · Nhà thờ",
+        street: "Đường phố xưa",
+        bridge_landmark: "Cầu & Địa danh",
+        shop_food: "Quán & Tiệm xưa",
+      };
+
+      const siteMenuControl = new ExpandableMenuControl(
+        createSiteNavPanel("nhacvang")
+      );
+      let globalGeojsonData = null;
+      let activeFilter = "all";
+      let searchQuery = "";
+
+      // --- 2. CONFIG (Unconstrained: Vietnam & World) ---
+      const map = new maplibregl.Map({
+        container: "map",
+        style: STREETS_STYLE,
+        center: [106.688, 10.775],
+        zoom: 12,
+        minZoom: 1.5,
+        maxZoom: 24,
+        attributionControl: false,
+      });
+
+      map.on("styledata", () => {
+        if (globalGeojsonData && !map.getSource(SOURCE_ID)) {
+          applyCustomStylesAndLayers(getFilteredGeojson());
+        }
+      });
+
+      map.on("load", () => {
+        map.addControl(siteMenuControl, "top-left");
+
+        map.addControl(
+          new maplibregl.GeolocateControl({
+            positionOptions: { enableHighAccuracy: true },
+            trackUserLocation: true,
+          }),
+          "top-left"
+        );
+
+        const styleSwitcher = new StyleSwitcherControl({
+          streets: STREETS_STYLE,
+          satellite: SATELLITE_HYBRID_STYLE,
+        });
+        map.addControl(styleSwitcher, "top-left");
+        addCompassControl(map, "top-left");
+        setupMapKeyboardShortcuts({
+          map,
+          styleSwitcher,
+          enableStyleToggle: true,
+          enablePan: true,
+          enableZoom: true,
+        });
+
+        map.addControl(
+          new maplibregl.AttributionControl({
+            customAttribution:
+              'Nguồn tư liệu: <a href="https://www.facebook.com/nhacvang/reels/" target="_blank" rel="noopener">Quán Nhạc Vàng</a>',
+            compact: true,
+          }),
+          "bottom-left"
+        );
+
+        map.on("click", () => {
+          siteMenuControl.close();
+        });
+      });
+
+      map.once("idle", mainWorkflow);
+
+      // --- 3. WORKFLOW ---
+      async function mainWorkflow() {
+        try {
+          globalGeojsonData = await loadAndParseData(DATA_URL);
+          updateCounts(globalGeojsonData);
+          setupFilterUI();
+          applyCustomStylesAndLayers(getFilteredGeojson());
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+
+      function updateCounts(geojson) {
+        const points = (geojson?.features || []).filter(
+          (f) => f.properties?.feature_kind === "point"
+        );
+        document.getElementById("count-all").textContent = `(${points.length})`;
+        ["building", "temple_pagoda", "street", "bridge_landmark", "shop_food"].forEach(
+          (cat) => {
+            const cnt = points.filter((f) => f.properties?.category === cat).length;
+            const el = document.getElementById(`count-${cat}`);
+            if (el) el.textContent = `(${cnt})`;
+          }
+        );
+      }
+
+      function getFilteredGeojson() {
+        if (!globalGeojsonData) return { type: "FeatureCollection", features: [] };
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = globalGeojsonData.features.filter((f) => {
+          const p = f.properties || {};
+          if (activeFilter !== "all" && p.category !== activeFilter) return false;
+          if (q) {
+            const hay = `${p.name || ""} ${p.old_name || ""} ${p.address_vi || ""} ${p.region || ""} ${p.description_vi || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        return { type: "FeatureCollection", features: filtered };
+      }
+
+      function setupFilterUI() {
+        document.querySelectorAll(".nv-filter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document
+              .querySelectorAll(".nv-filter-btn")
+              .forEach((b) => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+            activeFilter = btn.dataset.filter;
+            refreshSourceData();
+          });
+        });
+
+        const searchEl = document.getElementById("nv-search");
+        searchEl.addEventListener("input", () => {
+          searchQuery = searchEl.value;
+          refreshSourceData();
+        });
+      }
+
+      function refreshSourceData() {
+        const src = map.getSource(SOURCE_ID);
+        if (src) {
+          src.setData(getFilteredGeojson());
+        }
+      }
+
+      function applyCustomStylesAndLayers(geojsonData) {
+        modifyBaseStyle(map);
+        addDataLayer(map, geojsonData);
+        addInteractivity(map);
+      }
+
+      function modifyBaseStyle(map) {
+        const layersToRecolor = ["Grass", "Meadow", "Forest", "Wood", "Scrub"];
+        const layersToHide = [
+          "Residential",
+          "Industrial",
+          "Other border",
+          "Disputed border",
+        ];
+        const pathsToRecolor = ["Path", "Path minor"];
+
+        const applyProperty = (layerIds, type, key, value) => {
+          layerIds.forEach((id) => {
+            if (map.getLayer(id)) {
+              if (type === "paint") map.setPaintProperty(id, key, value);
+              if (type === "layout") map.setLayoutProperty(id, key, value);
+            }
+          });
+        };
+
+        applyProperty(layersToRecolor, "paint", "fill-color", "#A1E8A1");
+        applyProperty(layersToHide, "layout", "visibility", "none");
+        applyProperty(pathsToRecolor, "paint", "line-color", "#efeeef");
+
+        if (map.getLayer("Building") || map.getLayer("Building 3D")) {
+          map.setLayerZoomRange("Building", 16, 24);
+          map.setLayerZoomRange("Building 3D", 16, 24);
+        }
+      }
+
+      async function loadAndParseData(url) {
+        return new Promise((resolve, reject) => {
+          const worker = new Worker("./webworker.js");
+          worker.onmessage = (e) => {
+            worker.terminate();
+            if (e.data.error) {
+              reject(new Error(e.data.error));
+            } else {
+              resolve(e.data.data);
+            }
+          };
+          worker.onerror = (e) => {
+            worker.terminate();
+            reject(
+              new Error(`Web Worker failed to start or execute: ${e.message}`)
+            );
+          };
+          worker.postMessage({ url });
+        });
+      }
+
+      function addDataLayer(map, geojsonData) {
+        [
+          POINT_LAYER_ID,
+          STREET_LINE_LAYER_ID,
+          STREET_CASING_LAYER_ID,
+          STREET_FILL_LAYER_ID,
+        ].forEach((id) => {
+          if (map.getLayer(id)) map.removeLayer(id);
+        });
+        if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
+
+        map.addSource(SOURCE_ID, {
+          type: "geojson",
+          data: geojsonData,
+        });
+
+        // 1) Street Polygon fill (if OSM returned a Polygon/MultiPolygon for a street/square)
+        map.addLayer({
+          id: STREET_FILL_LAYER_ID,
+          type: "fill",
+          source: SOURCE_ID,
+          filter: [
+            "all",
+            ["==", ["get", "feature_kind"], "street_geom"],
+            ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+          ],
+          paint: {
+            "fill-color": "#F59E0B",
+            "fill-opacity": 0.25,
+            "fill-outline-color": "#D97706",
+          },
+        });
+
+        // 2) Street LineString glow casing
+        map.addLayer({
+          id: STREET_CASING_LAYER_ID,
+          type: "line",
+          source: SOURCE_ID,
+          filter: ["==", ["get", "feature_kind"], "street_geom"],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#FBBF24",
+            "line-opacity": 0.45,
+            "line-width": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              10,
+              4,
+              15,
+              11,
+              20,
+              22,
+            ],
+          },
+        });
+
+        // 3) Street LineString crisp core
+        map.addLayer({
+          id: STREET_LINE_LAYER_ID,
+          type: "line",
+          source: SOURCE_ID,
+          filter: ["==", ["get", "feature_kind"], "street_geom"],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": "#D97706",
+            "line-width": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              10,
+              2,
+              15,
+              4.5,
+              20,
+              10,
+            ],
+          },
+        });
+
+        // 4) Interactive point dots
+        map.addLayer({
+          id: POINT_LAYER_ID,
+          type: "circle",
+          source: SOURCE_ID,
+          filter: ["==", ["get", "feature_kind"], "point"],
+          paint: {
+            "circle-color": [
+              "match",
+              ["get", "category"],
+              "building",
+              "#FF5722",
+              "temple_pagoda",
+              "#8B5CF6",
+              "street",
+              "#D97706",
+              "bridge_landmark",
+              "#0D9488",
+              "shop_food",
+              "#E11D48",
+              "#FF5722",
+            ],
+            "circle-radius": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              5,
+              4.5,
+              11,
+              6,
+              16,
+              9.5,
+              22,
+              22,
+            ],
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#fff",
+          },
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function openFeaturePopup(feature, clickLngLat) {
+        const props = feature.properties || {};
+        let coords;
+        if (feature.geometry?.type === "Point") {
+          coords = feature.geometry.coordinates;
+        } else if (clickLngLat) {
+          coords = [clickLngLat.lng, clickLngLat.lat];
+        } else if (props.center_lng && props.center_lat) {
+          coords = [Number(props.center_lng), Number(props.center_lat)];
+        }
+        if (!coords) return;
+
+        if (window.currentPopup) window.currentPopup.remove();
+
+        map.flyTo({
+          center: coords,
+          offset: [0, 130],
+          zoom: Math.max(map.getZoom(), 14),
+          duration: 700,
+          curve: 1.42,
+          essential: true,
+        });
+
+        let reels = [];
+        try {
+          reels =
+            typeof props.reels === "string"
+              ? JSON.parse(props.reels)
+              : props.reels || [];
+        } catch {
+          reels = [];
+        }
+
+        const catLabel = CATEGORY_LABELS[props.category] || "Địa điểm xưa";
+        const googleMapsUrl =
+          props.google_maps_url ||
+          `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+            `${props.name || ""} ${props.address_vi || ""}`
+          )}`;
+
+        const reelsHTML = reels
+          .map(
+            (r, i) =>
+              `<a class="nv-popup-btn nv-popup-btn-reel" href="${escapeHtml(r.url)}" target="_blank" rel="noopener">▶ Xem Reel${reels.length > 1 ? ` #${i + 1}` : ""}</a>`
+          )
+          .join("");
+
+        const popupHTML = `
+          <div class="villa-popup-container">
+            <div class="nv-popup-badges">
+              <span class="nv-badge nv-badge-cat">${escapeHtml(catLabel)}</span>
+            </div>
+            <div class="villa-popup-addr">${escapeHtml(props.name)}</div>
+            ${props.old_name ? `<div class="nv-popup-oldname">Tên xưa: ${escapeHtml(props.old_name)}</div>` : ""}
+            ${props.address_vi ? `<div class="nv-popup-meta">${escapeHtml(props.address_vi)}</div>` : ""}
+            <div class="nv-popup-story">${escapeHtml(props.description_vi)}</div>
+            <div class="nv-popup-actions">
+              ${reelsHTML}
+              <a class="nv-popup-btn nv-popup-btn-maps" href="${escapeHtml(googleMapsUrl)}" target="_blank" rel="noopener">Google Maps ↗</a>
+            </div>
+          </div>
+        `;
+
+        setTimeout(() => {
+          window.currentPopup = new maplibregl.Popup({
+            closeButton: true,
+            focusAfterOpen: false,
+            anchor: "bottom",
+          })
+            .setLngLat(coords)
+            .setHTML(popupHTML)
+            .addTo(map);
+        }, 420);
+      }
+
+      let interactivityBound = false;
+      function addInteractivity(map) {
+        if (interactivityBound) return;
+        interactivityBound = true;
+
+        const interactiveLayers = [
+          POINT_LAYER_ID,
+          STREET_LINE_LAYER_ID,
+          STREET_CASING_LAYER_ID,
+          STREET_FILL_LAYER_ID,
+        ];
+
+        map.on("click", (e) => {
+          const available = interactiveLayers.filter((id) => map.getLayer(id));
+          if (!available.length) return;
+          const features = map.queryRenderedFeatures(e.point, {
+            layers: available,
+          });
+          if (!features.length) return;
+          // Prefer point feature if clicked on top of both point and street line
+          const chosen =
+            features.find((f) => f.properties?.feature_kind === "point") ||
+            features[0];
+          openFeaturePopup(chosen, e.lngLat);
+        });
+
+        interactiveLayers.forEach((layerId) => {
+          map.on("mouseenter", layerId, () => {
+            map.getCanvas().style.cursor = "pointer";
+          });
+          map.on("mouseleave", layerId, () => {
+            map.getCanvas().style.cursor = "default";
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
