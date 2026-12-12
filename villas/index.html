@@ -15,11 +15,18 @@
   </head>
   <body>
     <div id="map"></div>
+    <div id="menu-popup" class="menu-popup">
+      <label><input type="checkbox" id="filter-villas" checked /> Villas</label>
+      <label><input type="checkbox" id="filter-nhacvang" checked /> Nhacvang</label>
+      <label><input type="checkbox" id="filter-saigoneer" checked /> Saigoneer</label>
+      <label><input type="checkbox" id="filter-modernist" checked /> Modernist Vietnam</label>
+    </div>
 
     <script type="module">
       import {
-        STREETS_STYLE,
-        SATELLITE_HYBRID_STYLE,
+        // STREETS_STYLE,
+        // SATELLITE_HYBRID_STYLE,
+        SATELLITE_HYBRID_STYLE as BASE_SATELLITE_HYBRID_STYLE,
         StyleSwitcherControl,
         addCompassControl,
         setupMapKeyboardShortcuts,
@@ -27,26 +34,72 @@
         createSiteNavPanel,
       } from "../shared.js";
 
+      const MAPTILER_KEY = "MHw6EW88bsf5GT6b30MK";
+      const STREETS_STYLE = `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`;
+      const SATELLITE_HYBRID_STYLE = {
+        ...BASE_SATELLITE_HYBRID_STYLE,
+        sources: {
+          ...BASE_SATELLITE_HYBRID_STYLE.sources,
+          "maptiler-streets": {
+            type: "vector",
+            url: `https://api.maptiler.com/tiles/v3/tiles.json?key=${MAPTILER_KEY}`,
+          },
+        },
+        glyphs: `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`,
+      };
+
       // --- 1. CONSTANTS ---
-      const DATA_URL = "data.json";
+      // const DATA_URL = "data.json";
+      const DATA_URL = "testing.json";
       const SOURCE_ID = "villa-points-source";
       const UNCLUSTERED_LAYER_ID = "unclustered-point";
+      const STREET_FILL_LAYER_ID = "street-fill-layer";
+      const STREET_CASING_LAYER_ID = "street-casing-layer";
+      const STREET_LINE_LAYER_ID = "street-line-layer";
       const CLUSTERING_ENABLED = false;
+
+      const GROUP_COLORS = {
+        villas: "#FF5722",
+        nhacvang: "#2196F3",
+        saigoneer: "#16A34A",
+        modernist: "#8B5CF6",
+      };
+      const GROUP_LABELS = {
+        villas: "Villas",
+        nhacvang: "Nhacvang",
+        saigoneer: "Saigoneer",
+        modernist: "Modernist Vietnam",
+      };
+
       const siteMenuControl = new ExpandableMenuControl(
         createSiteNavPanel("villas")
       );
+      const filterPopup = document.getElementById("menu-popup");
+      const filterControl = new ExpandableMenuControl(filterPopup, {
+        buttonLabel: "Open filters",
+        buttonActiveLabel: "Close filters",
+        buttonClassName: "villa-filter-toggle map-control-icon-button",
+        buttonHTML:
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1f2124" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="map-control-icon" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>',
+      });
       let globalGeojsonData = null;
+      let interactivityBound = false;
 
       // --- 2. CONFIG ---
       const map = new maplibregl.Map({
         container: "map",
         style: STREETS_STYLE,
-        center: [106.7, 10.7769],
+        // center: [106.7, 10.7769],
+        center: [106.695, 10.76],
         zoom: 12,
         maxZoom: 24,
+        // maxBounds: [
+        //   [106.3, 10.5],
+        //   [107.1, 11.1],
+        // ],
         maxBounds: [
-          [106.3, 10.5],
-          [107.1, 11.1],
+          [98.0, 7.5],
+          [116.0, 24.5],
         ],
         attributionControl: false,
       });
@@ -75,6 +128,7 @@
         });
         map.addControl(styleSwitcher, "top-left");
         addCompassControl(map, "top-left");
+        map.addControl(filterControl, "top-left");
         setupMapKeyboardShortcuts({
           map,
           styleSwitcher,
@@ -92,8 +146,15 @@
           "bottom-left"
         );
 
+        document
+          .querySelectorAll('#menu-popup input[type="checkbox"]')
+          .forEach((cb) => {
+            cb.addEventListener("change", updateFilters);
+          });
+
         map.on("click", () => {
           siteMenuControl.close();
+          filterControl.close();
         });
       });
 
@@ -133,6 +194,7 @@
       function applyCustomStylesAndLayers(geojsonData) {
         modifyBaseStyle(map); // 3.1
         addDataLayer(map, geojsonData); // 3.3
+        updateFilters();
         addInteractivity(map); // 3.4
       }
 
@@ -194,10 +256,77 @@
         });
       }
 
+      function updateFilters() {
+        const visible = [];
+        if (document.getElementById("filter-villas")?.checked)
+          visible.push("villas");
+        if (document.getElementById("filter-nhacvang")?.checked)
+          visible.push("nhacvang");
+        if (document.getElementById("filter-saigoneer")?.checked)
+          visible.push("saigoneer");
+        if (document.getElementById("filter-modernist")?.checked)
+          visible.push("modernist");
+        const groupFilter = ["in", ["get", "group"], ["literal", visible]];
+
+        if (map.getLayer(STREET_FILL_LAYER_ID)) {
+          map.setFilter(STREET_FILL_LAYER_ID, [
+            "all",
+            ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
+            groupFilter,
+          ]);
+        }
+        if (map.getLayer(STREET_CASING_LAYER_ID)) {
+          map.setFilter(STREET_CASING_LAYER_ID, [
+            "all",
+            [
+              "in",
+              ["geometry-type"],
+              ["literal", ["LineString", "MultiLineString"]],
+            ],
+            groupFilter,
+          ]);
+        }
+        if (map.getLayer(STREET_LINE_LAYER_ID)) {
+          map.setFilter(STREET_LINE_LAYER_ID, [
+            "all",
+            [
+              "in",
+              ["geometry-type"],
+              ["literal", ["LineString", "MultiLineString"]],
+            ],
+            groupFilter,
+          ]);
+        }
+        if (map.getLayer(UNCLUSTERED_LAYER_ID)) {
+          map.setFilter(UNCLUSTERED_LAYER_ID, [
+            "all",
+            ["==", ["geometry-type"], "Point"],
+            groupFilter,
+          ]);
+        }
+
+        if (window.currentPopup && window.currentPopupGroup) {
+          const cb = document.getElementById(
+            `filter-${window.currentPopupGroup}`
+          );
+          if (cb && !cb.checked) {
+            window.currentPopup.remove();
+            window.currentPopup = null;
+          }
+        }
+      }
+
       // 3.3: Data layers
       function addDataLayer(map, geojsonData) {
         // Clean up old layers anytime add new data
-        ["clusters", "cluster-count", UNCLUSTERED_LAYER_ID].forEach((id) => {
+        [
+          "clusters",
+          "cluster-count",
+          UNCLUSTERED_LAYER_ID,
+          STREET_LINE_LAYER_ID,
+          STREET_CASING_LAYER_ID,
+          STREET_FILL_LAYER_ID,
+        ].forEach((id) => {
           if (map.getLayer(id)) map.removeLayer(id);
         });
         if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
@@ -256,91 +385,301 @@
               "text-size": 12,
             },
           });
-        } // 3rd layer: unclustered points
+        }
+
+        const colorExpr = [
+          "match",
+          ["get", "group"],
+          "villas",
+          GROUP_COLORS.villas,
+          "nhacvang",
+          GROUP_COLORS.nhacvang,
+          "saigoneer",
+          GROUP_COLORS.saigoneer,
+          "modernist",
+          GROUP_COLORS.modernist,
+          GROUP_COLORS.villas,
+        ];
+
+        map.addLayer({
+          id: STREET_FILL_LAYER_ID,
+          type: "fill",
+          source: SOURCE_ID,
+          filter: [
+            "in",
+            ["geometry-type"],
+            ["literal", ["Polygon", "MultiPolygon"]],
+          ],
+          paint: {
+            "fill-color": colorExpr,
+            "fill-opacity": 0.25,
+            "fill-outline-color": colorExpr,
+          },
+        });
+
+        map.addLayer({
+          id: STREET_CASING_LAYER_ID,
+          type: "line",
+          source: SOURCE_ID,
+          filter: [
+            "in",
+            ["geometry-type"],
+            ["literal", ["LineString", "MultiLineString"]],
+          ],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": colorExpr,
+            "line-opacity": 0.35,
+            "line-width": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              10,
+              4,
+              15,
+              11,
+              20,
+              22,
+            ],
+          },
+        });
+
+        map.addLayer({
+          id: STREET_LINE_LAYER_ID,
+          type: "line",
+          source: SOURCE_ID,
+          filter: [
+            "in",
+            ["geometry-type"],
+            ["literal", ["LineString", "MultiLineString"]],
+          ],
+          layout: { "line-cap": "round", "line-join": "round" },
+          paint: {
+            "line-color": colorExpr,
+            "line-width": [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              10,
+              2,
+              15,
+              4.5,
+              20,
+              10,
+            ],
+          },
+        });
+
+        // 3rd layer: unclustered points
         map.addLayer({
           id: UNCLUSTERED_LAYER_ID,
           type: "circle",
           source: SOURCE_ID,
-          filter: ["!", ["has", "point_count"]], // Only apply to features that are NOT clusters
+          // filter: ["!", ["has", "point_count"]], // Only apply to features that are NOT clusters
+          filter: ["==", ["geometry-type"], "Point"],
           paint: {
-            "circle-color": "#FF5722",
+            // "circle-color": "#FF5722",
+            "circle-color": colorExpr,
             "circle-radius": [
               "interpolate",
               ["linear"],
               ["zoom"],
-              15,
-              5,
-              22,
-              24,
+              12,
+              7,
+              16,
+              16,
             ],
-            "circle-stroke-width": 1,
+            "circle-stroke-width": 1.5,
             "circle-stroke-color": "#fff",
+            "circle-opacity": 0.8,
           },
         });
       }
 
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function extractSourceUrls(props) {
+        const parseField = (val) => {
+          if (!val) return [];
+          if (Array.isArray(val)) return val;
+          if (typeof val === "string") {
+            try {
+              const parsed = JSON.parse(val);
+              return Array.isArray(parsed) ? parsed : [];
+            } catch {
+              return [];
+            }
+          }
+          return [];
+        };
+
+        const urls = [];
+        for (const u of parseField(props.sources)) {
+          const url = typeof u === "string" ? u : u?.url;
+          if (url && !urls.includes(url)) urls.push(url);
+        }
+        if (!urls.length) {
+          for (const item of [
+            ...parseField(props.articles),
+            ...parseField(props.reels),
+          ]) {
+            const url = typeof item === "string" ? item : item?.url;
+            if (url && !urls.includes(url)) urls.push(url);
+          }
+        }
+        return urls;
+      }
+
       // 3.4: Interactions
       function addInteractivity(map) {
-        // Popup for unclustered points
-        map.on("click", UNCLUSTERED_LAYER_ID, (e) => {
-          const props = e.features[0].properties;
-          const coords = e.features[0].geometry?.coordinates;
-          const markerId = props.id;
-          console.log(markerId);
-          if (props?.address && coords) {
-            if (window.currentPopup) window.currentPopup.remove();
+        if (interactivityBound) return;
+        interactivityBound = true;
 
-            map.flyTo({
-              center: coords,
-              offset: [0, 120],
-              zoom: map.getZoom(),
-              duration: 900,
-              curve: 1.42,
-              essential: true,
-            });
-            const googleMapsUrl = `https://www.google.com/maps/place/${encodeURIComponent(
-              props.address
+        // // Popup for unclustered points
+        // map.on("click", UNCLUSTERED_LAYER_ID, (e) => {
+        //   const props = e.features[0].properties;
+        //   const coords = e.features[0].geometry?.coordinates;
+        //   const markerId = props.id;
+        //   console.log(markerId);
+        //   if (props?.address && coords) {
+        //     if (window.currentPopup) window.currentPopup.remove();
+        //
+        //     map.flyTo({
+        //       center: coords,
+        //       offset: [0, 120],
+        //       zoom: map.getZoom(),
+        //       duration: 900,
+        //       curve: 1.42,
+        //       essential: true,
+        //     });
+        //     const googleMapsUrl = `https://www.google.com/maps/place/${encodeURIComponent(
+        //       props.address
+        //     )}`;
+        //     const descriptions = props.description ? [props.description] : [];
+        //     const descHTML =
+        //       descriptions.length > 1
+        //         ? `<div class="villa-popup-descriptions">${descriptions.map((d) => `<div>${d}</div>`).join("")}</div>`
+        //         : descriptions.length === 1
+        //           ? `<div>${descriptions[0]}</div>`
+        //           : "";
+        //
+        //     const popupHTML = `
+        //       <div class="villa-popup-container">
+        //         <div class="villa-popup-addr">${props.address}</div>
+        //         <div class="villa-popup-type">${props.french_address || ""}
+        //           <br/><br/>
+        //           <span>${descHTML}</span>
+        //         </div>
+        //         <div class="villa-popup-link">
+        //           <div class="villa-popup-type">Nhóm: ${props.type || "?"}</div>
+        //           <a href="${googleMapsUrl}" target="_blank">Google Maps ↗</a>
+        //         </div>
+        //       </div>
+        //     `;
+        //
+        //     setTimeout(() => {
+        //       window.currentPopup = new maplibregl.Popup({
+        //         closeButton: false,
+        //         focusAfterOpen: false,
+        //         anchor: "bottom",
+        //       })
+        //         .setLngLat(coords)
+        //         .setHTML(popupHTML)
+        //         .addTo(map);
+        //     }, 600);
+        //   }
+        // });
+
+        const interactiveLayers = [
+          UNCLUSTERED_LAYER_ID,
+          STREET_LINE_LAYER_ID,
+          STREET_CASING_LAYER_ID,
+          STREET_FILL_LAYER_ID,
+        ];
+
+        function renderVillaPopup(features, index, coords) {
+          const feature = features[index];
+          const props = feature.properties || {};
+          const title = props.name || props.address;
+          const googleMapsUrl =
+            props.google_maps_url ||
+            `https://www.google.com/maps/place/${encodeURIComponent(
+              props.address || `${props.name || ""} Ho Chi Minh City`
             )}`;
-            const descriptions = props.description ? [props.description] : [];
-            const descHTML =
-              descriptions.length > 1
-                ? `<div class="villa-popup-descriptions">${descriptions.map((d) => `<div>${d}</div>`).join("")}</div>`
-                : descriptions.length === 1
-                  ? `<div>${descriptions[0]}</div>`
-                  : "";
-
-            const popupHTML = `
-              <div class="villa-popup-container">
-                <div class="villa-popup-addr">${props.address}</div>
-                <div class="villa-popup-type">${props.french_address || ""}
-                  <br/><br/>
-                  <span>${descHTML}</span>
-                </div>
-                <div class="villa-popup-link">
-                  <div class="villa-popup-type">Nhóm: ${props.type || "?"}</div>
-                  <a href="${googleMapsUrl}" target="_blank">Google Maps ↗</a>
-                </div>
-              </div>
-            `;
-
-            setTimeout(() => {
-              window.currentPopup = new maplibregl.Popup({
-                closeButton: false,
-                focusAfterOpen: false,
-                anchor: "bottom",
-              })
-                .setLngLat(coords)
-                .setHTML(popupHTML)
-                .addTo(map);
-            }, 600);
+          const sourceUrls = extractSourceUrls(props);
+          const detailUrls = sourceUrls.length
+            ? sourceUrls
+            : props.source_url
+              ? [props.source_url]
+              : [];
+          const imageHTML = props.image
+            ? `<img class="villa-popup-image" src="${escapeHtml(props.image)}" alt="${escapeHtml(title)}" loading="lazy" onerror="this.remove()" />`
+            : "";
+          const subParts = [];
+          for (const value of [props.type, props.style, props.year_built]) {
+            const text = String(value || "").trim();
+            const normalized = text.toLowerCase();
+            if (text && !["none", "n/a", "unknown"].includes(normalized) && !subParts.some((item) => item.toLowerCase() === normalized))
+              subParts.push(text);
           }
+          const subPartsHTML = subParts.map(escapeHtml);
+          const rawDesc = props.description || props.story || props.description_vi || "";
+          const descHTML = rawDesc
+            ? `<div class="villa-popup-descriptions"><div>${escapeHtml(rawDesc)}</div></div>`
+            : "";
+          const pin = '<svg viewBox="0 0 24 24"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+          const actionsHTML = `
+            <div class="villa-popup-actions">
+              <a class="villa-popup-map" href="${escapeHtml(googleMapsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Google Maps">${pin}</a>
+              ${detailUrls.map((url) => `<a class="villa-popup-detail" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Xem chi tiết</a>`).join("")}
+            </div>`;
+          const navHTML = features.length > 1
+            ? `<div class="villa-popup-navigation"><button id="villa-popup-prev" ${index === 0 ? "disabled" : ""}>&lt; Trước</button><span class="villa-popup-pagination">${index + 1} / ${features.length}</span><button id="villa-popup-next" ${index === features.length - 1 ? "disabled" : ""}>Tiếp &gt;</button></div>`
+            : "";
+          const popupHTML = `<div class="villa-popup-container"><div class="villa-popup-addr">${escapeHtml(title)}</div>${imageHTML}${subPartsHTML.length ? `<div class="villa-popup-type">${subPartsHTML.join(" · ")}</div>` : ""}${descHTML}${actionsHTML}${navHTML}</div>`;
+
+          if (window.currentPopup) window.currentPopup.remove();
+          window.currentPopupGroup = props.group;
+          window.currentPopup = new maplibregl.Popup({ closeButton: false, focusAfterOpen: false, anchor: "bottom" })
+            .setLngLat(coords)
+            .setHTML(popupHTML)
+            .addTo(map);
+          if (features.length > 1) {
+            const popupElement = window.currentPopup.getElement();
+            popupElement.querySelector("#villa-popup-prev")?.addEventListener("click", () => renderVillaPopup(features, index - 1, coords));
+            popupElement.querySelector("#villa-popup-next")?.addEventListener("click", () => renderVillaPopup(features, index + 1, coords));
+          }
+        }
+
+        map.on("click", (e) => {
+          const available = interactiveLayers.filter((id) => map.getLayer(id));
+          if (!available.length) return;
+          let features = map.queryRenderedFeatures(e.point, {
+            layers: [UNCLUSTERED_LAYER_ID],
+          });
+          if (!features.length) {
+            const { x, y } = e.point;
+            features = map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: [UNCLUSTERED_LAYER_ID] });
+          }
+          if (!features.length) return;
+          const coords = features[0].geometry.coordinates;
+          map.flyTo({ center: coords, offset: [0, 120], zoom: map.getZoom(), duration: 900, curve: 1.42, essential: true });
+          renderVillaPopup(features, 0, coords);
         });
 
-        map.on("mouseenter", UNCLUSTERED_LAYER_ID, () => {
-          map.getCanvas().style.cursor = "pointer";
-        });
-        map.on("mouseleave", UNCLUSTERED_LAYER_ID, () => {
-          map.getCanvas().style.cursor = "default";
+        interactiveLayers.forEach((layerId) => {
+          map.on("mouseenter", layerId, () => {
+            map.getCanvas().style.cursor = "pointer";
+          });
+          map.on("mouseleave", layerId, () => {
+            map.getCanvas().style.cursor = "default";
+          });
         });
 
         if (CLUSTERING_ENABLED) {

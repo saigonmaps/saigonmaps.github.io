@@ -1,16 +1,17 @@
-const CACHE_NAME = "hanoi-villas-cache-v2";
+const CACHE_NAME = "saigon-villas-cache-v6";
 const urlsToCache = [
   "./",
   "./index.html",
+  "./villas.css",
   "./webworker.js",
-  "./data.json",
+  "./testing.json",
   "https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.css",
   "https://unpkg.com/maplibre-gl@5.9.0/dist/maplibre-gl.js",
 ];
 
 // --- 1. Pre-cache static assets ---
 self.addEventListener("install", (event) => {
-  console.log("Installing assets...");
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(urlsToCache);
@@ -50,16 +51,15 @@ self.addEventListener("fetch", (event) => {
     )
   ) {
     event.respondWith(
-      caches.match(event.request).then((response) => {
-        // Return cached response if found
-        if (response) {
-          console.log(`Serving from cache: ${requestUrl.pathname}`);
-          return response;
-        }
-        // Fall back to network if not in cache (shouldn't happen for precached items)
-        console.log(`Fetching from network: ${requestUrl.pathname}`);
-        return fetch(event.request);
-      })
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }

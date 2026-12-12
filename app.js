@@ -299,7 +299,7 @@ map.on("load", () => {
   map.addControl(
     new maplibregl.AttributionControl({
       customAttribution:
-        '<a href="https://threads.com/@tomeyinhanoi" target="_blank" style="text-decoration: underline">By Tomey</a>',
+        '<a href="https://threads.com/@tomeyinhanoi" target="_blank" style="text-decoration: underline">By Tomey</a> | <a href="/info" target="_blank" style="text-decoration: underline">Sources</a>',
       compact: true,
     }),
     "bottom-left"

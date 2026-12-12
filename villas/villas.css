@@ -3,14 +3,14 @@ a {
 }
 
 .maplibregl-popup-content {
+  box-sizing: border-box;
   background-color: white;
-  color: #222;
+  color: #1a1a1a;
   display: flex;
   flex-direction: column;
-  border-radius: 8px;
-  padding: 12px;
-  gap: 4px;
-  max-width: 240px;
+  border-radius: 16px;
+  padding: 16px 18px 22px;
+  gap: 0;
 }
 
 .maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
@@ -18,29 +18,36 @@ a {
 }
 
 .villa-popup-addr {
-  font-size: 16px;
-  font-weight: 600;
-  margin-bottom: 4px;
+  font-size: 18px;
+  line-height: 1.15;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.villa-popup-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: none;
+  object-fit: cover;
+  border-radius: 10px;
+  margin: 0 0 10px;
 }
 
 .villa-popup-type {
   color: #666;
-  font-size: 13px;
-  margin-bottom: 4px;
-  display: inline-block;
+  font-size: 14px;
+  line-height: 1.45;
+  margin-bottom: 14px;
 }
 
 .villa-popup-link {
-  color: #0066cc;
-  font-size: 13px;
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid #ddd;
-  display: flex;
-  justify-content: space-between;
+  display: none;
 }
 
 .villa-popup-descriptions {
+  font-size: 14px;
+  line-height: 1.45;
   max-height: 150px;
   overflow-y: auto;
 }
@@ -54,4 +61,143 @@ a {
 .villa-popup-link a {
   color: inherit;
   text-decoration: none;
+}
+
+.villa-popup-sources {
+  display: flex;
+  margin: 0 0 10px;
+}
+
+.villa-popup-sources a {
+  color: #0066cc;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.villa-popup-sources a:hover,
+.villa-popup-link a:hover {
+  text-decoration: underline;
+}
+
+.villa-popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid #ddd;
+  padding-top: 10px;
+}
+
+.villa-popup-map {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #d5d5d5;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+}
+
+.villa-popup-map svg {
+  width: 18px;
+  height: 18px;
+  stroke: #707784;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.villa-popup-detail {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #d5d5d5;
+  border-radius: 999px;
+  background: transparent;
+  color: #777;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.villa-popup-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.villa-popup-navigation button {
+  font: inherit;
+  background: #f2f2f2;
+  color: #1a1a1a;
+  border: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.villa-popup-navigation button:disabled {
+  background: #f7f7f7;
+  color: #bfbfbf;
+  cursor: not-allowed;
+}
+
+.villa-popup-pagination {
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.menu-popup {
+  position: absolute;
+  top: 0;
+  left: calc(var(--map-control-size) + 6px);
+  background-color: #1e1e1e;
+  color: #fff;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  z-index: 10;
+  display: none;
+}
+
+.menu-popup.active {
+  display: block;
+}
+
+.menu-popup label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.menu-popup label + label {
+  margin-top: 6px;
+}
+
+#filter-villas {
+  accent-color: #ff5722;
+}
+
+#filter-nhacvang {
+  accent-color: #2196f3;
+}
+
+#filter-saigoneer {
+  accent-color: #16a34a;
+}
+
+#filter-modernist {
+  accent-color: #8b5cf6;
 }
