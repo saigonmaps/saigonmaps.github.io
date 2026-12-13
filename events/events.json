@@ -88,8 +88,8 @@
       },
       "properties": {
         "name_vn": "Metashow",
-        "from_date": "2026-10-23",
-        "to_date": "2027-04-23",
+        "from_date": "2026-12-14",
+        "to_date": "2027-01-01",
         "start_time": "10:00",
         "time": "N/A",
         "isRegister": "Yes",
@@ -2288,8 +2288,8 @@
       },
       "properties": {
         "name_vn": "Chào Show - The Sound of Vietnam",
-        "from_date": "2026-12-10",
-        "to_date": "2026-12-31",
+        "from_date": "2026-12-13",
+        "to_date": "2027-01-31",
         "start_time": "19:00",
         "time": "N/A",
         "isRegister": "Yes",
@@ -8749,6 +8749,174 @@
         "host_name": "Discover Saigon",
         "host_url": "https://thanhnien.vn",
         "image_url": "thumbs/423.jpg"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "424",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.80092,
+          10.87541
+        ]
+      },
+      "properties": {
+        "name_vn": "SHOW HÀI ĐỘC THOẠI ĐẶC BIỆT CỦA PHƯƠNG NAM: DẠO NÀY NGOAN CHƯA? DAY 2",
+        "from_date": "2027-01-17",
+        "to_date": "2027-01-17",
+        "start_time": "19:00",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/show-hai-doc-thoai-dac-biet-cua-phuong-nam-dao-nay-ngoan-chua-day-2-iw45",
+        "address": "Nhà Văn hóa Sinh viên TP.HCM - Số 1 Lưu Hữu Phước, Đông Hòa, Hồ Chí Minh, Vietnam",
+        "address_url": "https://www.google.com/maps/place/Nh%C3%A0%20V%C4%83n%20h%C3%B3a%20Sinh%20vi%C3%AAn%20TP.HCM/@10.875410182046643,106.80091626293724,17z",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "425",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.62807,
+          10.85594
+        ]
+      },
+      "properties": {
+        "name_vn": "OTAKU FESTIVAL LẦN 19 YEAR-END FEST",
+        "from_date": "2026-12-26",
+        "to_date": "2026-12-27",
+        "start_time": "08:00",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/otaku-festival-lan-19-yearend-fest-gkg5",
+        "address": "SKY EXPO VIỆT NAM - Công Viên Phần Mềm, Đ. Số 1/Lô 44 Đ. Quang Trung, Trung Mỹ Tây, Quận 12, Thành phố Hồ Chí Minh, Vietnam",
+        "address_url": "https://www.google.com/maps/place/SKY%20EXPO%20VI%E1%BB%86T%20NAM/@10.855940662207543,106.62806778505254,17z",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "426",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.6937,
+          10.77835
+        ]
+      },
+      "properties": {
+        "name_vn": "TẾU! LIVE - DAY 1 (TP.HCM)",
+        "from_date": "2026-12-19",
+        "to_date": "2026-12-19",
+        "start_time": "17:30",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/show-hai-doc-thoai-tai-sai-gon-7ios",
+        "address": "Toà nhà Thông tấn xã Việt Nam - 116 Đ. Nguyễn Thị Minh Khai, Phường 6, Quận 3, Hồ Chí Minh",
+        "address_url": "https://www.google.com/maps/place/To%C3%A0%20nh%C3%A0%20Th%C3%B4ng%20t%E1%BA%A5n%20x%C3%A3%20Vi%E1%BB%87t%20Nam/@10.778345445757617,106.69370401255803,17z",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "427",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.64368,
+          10.74979
+        ]
+      },
+      "properties": {
+        "name_vn": "TẾU! LIVE - DAY 2 (TP.HCM)",
+        "from_date": "2026-12-20",
+        "to_date": "2026-12-20",
+        "start_time": "17:30",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/show-hai-doc-thoai-tai-sai-gon-hb62",
+        "address": "Trung tâm Văn hóa Hậu Giang - 259 Đ. Hậu Giang, Bình Tây, Hồ Chí Minh 700000, Vietnam",
+        "address_url": "https://www.google.com/maps/place/Trung%20t%C3%A2m%20V%C4%83n%20h%C3%B3a%20H%E1%BA%ADu%20Giang/@10.749786541823202,106.64368107938971,17z",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "429",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.69644,
+          10.77553
+        ]
+      },
+      "properties": {
+        "name_vn": "LOALOA Vietnam Culture & Dining Show",
+        "from_date": "2026-12-13",
+        "to_date": "2027-01-03",
+        "start_time": "12:00",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/loaloa-vietnam-culture-dining-show-43ki",
+        "address": "LOALOA Vietnam Culture & Dining Show - 108 Nguyễn Du, Bến Thành, Hồ Chí Minh 70000, Vietnam",
+        "address_url": "https://www.google.com/maps/place/LOALOA%20Vietnam%20Culture%20%26%20Dining%20Show/@10.775528259742364,106.69643550298747,17z",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "430",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.70315,
+          10.77664
+        ]
+      },
+      "properties": {
+        "name_vn": "Xe Bus 2 Tầng Sài Gòn City Sightseeing",
+        "from_date": "2026-12-13",
+        "to_date": "2027-01-03",
+        "start_time": "09:00",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/xe-bus-2-tang-sai-gon-city-sightseeing-e1q4",
+        "address": "Nhà hát Thành phố Hồ Chí Minh - 07 Công trường Lam Sơn, Bến Nghé, Quận 1, Hồ Chí Minh 710212",
+        "address_url": "https://www.google.com/maps/place/Nh%C3%A0%20h%C3%A1t%20Th%C3%A0nh%20ph%E1%BB%91%20H%E1%BB%93%20Ch%C3%AD%20Minh/@10.776644121705989,106.7031472055182,17z",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "431",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.71828,
+          10.79044
+        ]
+      },
+      "properties": {
+        "name_vn": "5-MINUTE-MANAGER – 5 PHÚT QUYỀN NĂNG CỦA NGƯỜI QUẢN LÝ",
+        "from_date": "2026-12-19",
+        "to_date": "2026-12-20",
+        "start_time": "08:30",
+        "time": "N/A",
+        "isRegister": "Yes",
+        "event_url": "https://veve.com.vn/event/5minutemanager-5-phut-quyen-nang-cua-nguoi-quan-ly-o7va",
+        "address": "Tòa nhà Kova - 92g Nguyễn Hữu Cảnh, Saigon Pearl, Thạnh Mỹ Tây, Hồ Chí Minh, Vietnam",
+        "address_url": "https://www.google.com/maps/place/T%C3%B2a+nh%C3%A0+Kova+92+Nguy%E1%BB%85n+H%E1%BB%AFu+C%E1%BA%A3nh/@10.7904375,106.7182782,17z/data=!3m1!4b1!4m6!3m5!1s0x317528ab772d3119:0xf27b9904007c5bfe!8m2!3d10.7904375!4d106.7182782!16s%2Fg%2F11dzw5tjh8",
+        "host_name": "Ve vé",
+        "host_url": "https://veve.com.vn/"
       }
     }
   ]
