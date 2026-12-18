@@ -1,0 +1,8 @@
+{
+  "name": "SaigonMaps",
+  "short_name": "SaigonMaps",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "theme_color": "#000000"
+}

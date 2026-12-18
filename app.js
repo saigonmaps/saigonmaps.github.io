@@ -280,6 +280,10 @@ const mapData = [
 
 mapData.sort((a, b) => parseInt(a.year, 10) - parseInt(b.year, 10));
 
+const DEFAULT_HISTORIC_YEAR = "1923";
+const defaultData =
+  mapData.find((d) => d.year === DEFAULT_HISTORIC_YEAR) || mapData[0];
+
 const minZoomLevel = 12;
 const layerSelect = document.getElementById("layer-select");
 const opacitySlider = document.getElementById("opacity-slider");
@@ -310,8 +314,8 @@ map.on("load", () => {
 
   setupMapLayers();
 
-  if (mapData.length > 0) {
-    map.fitBounds(mapData[0].extent, { padding: 50, duration: 0 });
+  if (defaultData) {
+    map.fitBounds(defaultData.extent, { padding: 50, duration: 0 });
   }
 
   const topNavMenuControl = new ExpandableMenuControl(
@@ -448,6 +452,9 @@ mapData.forEach((data) => {
   option.textContent = data.title;
   layerSelect.appendChild(option);
 });
+if (defaultData) {
+  layerSelect.value = defaultData.year;
+}
 
 const setSelectWidth = () => {
   const len = layerSelect.options[layerSelect.selectedIndex]?.text.length || 4;
