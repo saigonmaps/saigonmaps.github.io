@@ -8325,6 +8325,31 @@
         "host_url": "https://luma.com/buildstuffs",
         "image_url": "thumbs/457.jpg"
       }
+    },
+    {
+      "type": "Feature",
+      "id": "458",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.6799,
+          10.76372
+        ]
+      },
+      "properties": {
+        "name_vn": "TRIỂN LÃM ĐA NGUYÊN SẮC NHIÊN — 📍Địa điểm",
+        "from_date": "2027-01-01",
+        "to_date": "2027-01-10",
+        "start_time": "N/A",
+        "time": "N/A",
+        "isRegister": "No",
+        "event_url": "https://www.facebook.com/events/1173478278878966/",
+        "address": "Phuong Mai Gallery (06 Trần Phú, Phường Chợ Quán, TP. HCM).",
+        "address_url": "https://www.google.com/maps/place/Phuong+Mai+Gallery/@10.7637183,106.6798981,17z/data=!3m1!4b1!4m6!3m5!1s0x31752f47e77ae029:0x15f018fea7251d1f!8m2!3d10.7637183!4d106.6798981!16s%2Fg%2F11btrrkkx0",
+        "host_name": "Phuong Mai Gallery",
+        "host_url": "https://www.facebook.com/phuongmaigallery",
+        "image_url": "thumbs/458.jpg"
+      }
     }
   ]
 }
